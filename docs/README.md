@@ -1,91 +1,129 @@
-# PKI as a Service
+# 🔐 PKI as a Service
 
-## Auteurs
 
-Yousri Khalfallah
-Anass El Hamdaoui
 
-## Onderwijsinstelling
+## 👨‍💻 Auteurs
 
-KdG Hogeschool
+**Yousri Khalfallah**
+**Anass El Hamdaoui**
+
+
+
+## 🎓 Onderwijsinstelling
+
+**KdG Hogeschool**
 Toegepaste Informatica – Systeem- en Netwerkbeheer
 
-## Academiejaar
+
+
+## 📅 Academiejaar
 
 2025 – 2026
 
-## Stagebedrijf
-
-FlowFactor
-
-FlowFactor is een Belgische cloud- en DevOps-consultancy die organisaties helpt bij het bouwen van schaalbare, veilige en geautomatiseerde cloudinfrastructuren. Het bedrijf focust op Infrastructure as Code, cloud-native architecturen en moderne DevOps-praktijken.
 
 
-# Projectbeschrijving
+## 🏢 Stagebedrijf
 
-Dit project richt zich op het ontwerp en de implementatie van een **PKI as a Service platform** dat het beheer van certificaten automatiseert binnen moderne cloudomgevingen.
+**FlowFactor**
 
-Public Key Infrastructure is essentieel voor het beveiligen van communicatie tussen systemen. Het manueel beheren van certificaten is echter complex en gevoelig voor fouten. Het doel van dit project is om een geautomatiseerde oplossing te ontwikkelen die instaat voor:
-
-* Uitgifte van certificaten
-* Vernieuwing van certificaten
-* Intrekking van certificaten
-* Veilige distributie van certificaten
-
-Het platform integreert zowel interne als externe Certificate Authorities om **interne service-communicatie** en **publieke HTTPS-endpoints** te ondersteunen.
-
-Het systeem wordt uitgerold in een **cloud-native omgeving** met behulp van container-orchestratie en infrastructuurautomatisering.
+FlowFactor is een Belgische cloud- en DevOps-consultancy die organisaties ondersteunt bij het bouwen van schaalbare, veilige en geautomatiseerde cloudinfrastructuren.
+Het bedrijf specialiseert zich in **Infrastructure as Code**, **cloud-native architecturen** en **moderne DevOps-praktijken**.
 
 
 
-# Technologieën en Tools
+# 📖 Projectbeschrijving
 
-Dit project maakt gebruik van verschillende moderne DevOps- en cloudtechnologieën.
+Dit project richt zich op het ontwerpen en implementeren van een **PKI as a Service platform** dat het beheer van digitale certificaten automatiseert binnen moderne cloudomgevingen.
 
-## Infrastructuur
+Public Key Infrastructure (PKI) speelt een cruciale rol in het beveiligen van communicatie tussen systemen. Het manueel beheren van certificaten kan echter complex zijn en is vaak gevoelig voor fouten.
 
-Terraform
-Wordt gebruikt om infrastructuur te provisioneren en te beheren via Infrastructure as Code.
+Daarom heeft dit project als doel een geautomatiseerde oplossing te ontwikkelen die instaat voor:
 
-OVHcloud
+* 🔑 Certificaatuitgifte
+* 🔄 Certificaatvernieuwing
+* ❌ Certificaatintrekking
+* 📦 Veilige distributie van certificaten
+
+Het platform combineert zowel **interne** als **externe Certificate Authorities** om veilige communicatie mogelijk te maken voor:
+
+* interne services
+* publieke HTTPS-endpoints
+
+De oplossing wordt uitgerold in een **cloud-native omgeving** met behulp van container orchestration en infrastructuurautomatisering.
+
+
+
+# 🛠 Technologieën en Tools
+
+Voor dit project worden verschillende moderne **DevOps- en cloudtechnologieën** gebruikt.
+
+## ☁️ Infrastructuur
+
+**Terraform**
+Infrastructure as Code tool om infrastructuur automatisch te provisioneren.
+
+**OVHcloud**
 Cloudprovider waarop de infrastructuur en Kubernetes-omgeving worden gehost.
 
-## Container Orchestratie
-
-Kubernetes
-Wordt gebruikt om containerized applicaties te beheren en te orchestreren.
-
-## PKI en Security
-
-HashiCorp Vault
-Wordt gebruikt als interne PKI-service voor het uitgeven en beheren van interne certificaten.
-
-Let's Encrypt (ACME-protocol)
-Wordt gebruikt als externe Certificate Authority voor publiek toegankelijke services.
-
-## Netwerk
-
-Kubernetes Ingress Controller
-Beheert inkomend extern verkeer en verzorgt HTTPS-terminatie met certificaten van Let's Encrypt.
 
 
-# Architectuuroverzicht
+## 📦 Container Orchestratie
 
-Het systeem is opgebouwd volgens een gelaagde architectuur.
+**Kubernetes**
 
-## Infrastructuurlaag
+Wordt gebruikt om containerized applicaties te orchestreren en beheren.
 
-Terraform voorziet en beheert de infrastructuur op OVHcloud. Deze laag zorgt ervoor dat de volledige omgeving reproduceerbaar en automatisch kan worden uitgerold.
 
-Componenten:
+
+## 🔐 PKI en Security
+
+**HashiCorp Vault**
+
+Wordt gebruikt als interne PKI-service voor:
+
+* het uitgeven van interne certificaten
+* certificaatbeheer
+* beveiligde servicecommunicatie
+
+**Let's Encrypt (ACME)**
+
+Wordt gebruikt als externe Certificate Authority voor publiek vertrouwde HTTPS-certificaten.
+
+
+
+## 🌐 Netwerk
+
+**Kubernetes Ingress Controller**
+
+Verantwoordelijk voor:
+
+* inkomend extern verkeer
+* HTTPS termination
+* integratie met Let's Encrypt
+
+
+
+# 🏗 Architectuuroverzicht
+
+De oplossing is opgebouwd volgens een **gelaagde architectuur**, waarbij infrastructuur, platform en beveiliging duidelijk gescheiden zijn.
+
+
+
+## 1️⃣ Infrastructuurlaag
+
+De infrastructuur wordt automatisch uitgerold met **Terraform** op het **OVHcloud-platform**.
+
+Deze laag bevat:
 
 * OVHcloud infrastructuur
 * Kubernetes cluster
-* Netwerkresources
+* netwerkconfiguratie
 
-## Platformlaag
 
-Het Kubernetes cluster host de applicatieservices en de PKI-infrastructuur.
+
+## 2️⃣ Platformlaag
+
+Het **Kubernetes cluster** vormt het platform waarop alle applicaties en services draaien.
 
 Componenten:
 
@@ -93,63 +131,77 @@ Componenten:
 * API / Interne Service Pod
 * Ingress Controller
 
-## Securitylaag
-
-Het beheer van certificaten gebeurt via twee verschillende systemen afhankelijk van het gebruik.
-
-Interne communicatie tussen services wordt beveiligd met certificaten die worden uitgegeven door HashiCorp Vault.
-
-Extern verkeer maakt gebruik van certificaten uitgegeven door Let's Encrypt.
 
 
-# Werking van het Systeem
+## 3️⃣ Securitylaag
 
-## Uitrollen van de infrastructuur
+Het certificaatbeheer wordt opgesplitst in **interne** en **externe** certificaten.
 
-Terraform wordt gebruikt om de infrastructuur op OVHcloud te deployen en te beheren. Het Kubernetes cluster wordt automatisch geprovisioned en geconfigureerd om de platformcomponenten te hosten.
+### Interne certificaten
 
-## Interne certificaatstroom
+Worden beheerd door **HashiCorp Vault** en gebruikt voor veilige communicatie tussen services.
 
-Interne services die draaien binnen het Kubernetes cluster vragen certificaten aan bij HashiCorp Vault.
+### Externe certificaten
 
-De workflow verloopt als volgt:
+Worden uitgegeven door **Let's Encrypt** voor publiek toegankelijke services via HTTPS.
+
+
+
+# ⚙️ Werking van het systeem
+
+## 🚀 Infrastructure Deployment
+
+Terraform wordt gebruikt om de volledige infrastructuur automatisch te deployen op OVHcloud.
+Het Kubernetes cluster wordt hierbij geconfigureerd om de verschillende platformcomponenten te hosten.
+
+
+
+## 🔐 Interne certificaatstroom
+
+Interne services die binnen het Kubernetes cluster draaien, kunnen certificaten aanvragen bij **HashiCorp Vault**.
+
+Workflow:
 
 1. Een interne service vraagt een certificaat aan bij Vault
-2. Vault genereert een certificaat via de interne CA
-3. Het certificaat wordt geleverd aan de service
-4. Veilige interne communicatie wordt opgezet
+2. Vault genereert een certificaat via de interne Certificate Authority
+3. Het certificaat wordt teruggestuurd naar de service
+4. De service kan veilig communiceren met andere services
 
-Dit mechanisme maakt veilige service-tot-service communicatie binnen het cluster mogelijk.
+Dit maakt **service-to-service beveiliging** mogelijk binnen het cluster.
 
-## Externe certificaatstroom
 
-Publiek toegankelijke services verkrijgen certificaten via Let's Encrypt met behulp van het ACME-protocol.
 
-De workflow verloopt als volgt:
+## 🌍 Externe certificaatstroom
+
+Publiek toegankelijke services verkrijgen certificaten via **Let's Encrypt** met behulp van het **ACME-protocol**.
+
+Workflow:
 
 1. Let's Encrypt valideert het domein
 2. De Ingress Controller vraagt een certificaat aan
-3. Het certificaat wordt uitgegeven en gekoppeld aan de Ingress
-4. Externe gebruikers maken een beveiligde HTTPS-verbinding
+3. Het certificaat wordt gekoppeld aan de Ingress
+4. Externe gebruikers verbinden via **HTTPS**
 
-Hierdoor wordt al het externe verkeer versleuteld en publiek vertrouwd.
+Hierdoor wordt al het externe verkeer veilig versleuteld.
 
 
-# Doelstellingen van het Project
+# 🎯 Doelstellingen van het project
 
 De belangrijkste doelstellingen van dit project zijn:
 
-* Het automatiseren van het volledige certificaatbeheer
-* Het voorzien van veilige interne service-communicatie
-* Het mogelijk maken van veilige externe HTTPS-endpoints
-* Het demonstreren van infrastructuurautomatisering met Terraform
-* Het bouwen van een schaalbare cloud-native PKI-oplossing
+* automatiseren van certificaatbeheer
+* veilige interne servicecommunicatie
+* veilige externe HTTPS-connecties
+* infrastructuurautomatisering met Terraform
+* bouwen van een schaalbare cloud-native PKI-oplossing
 
 
-# Mogelijke Toekomstige Verbeteringen
 
-Mogelijke uitbreidingen van het platform zijn:
+# 🔮 Toekomstige uitbreidingen
 
-* automatische rotatie van certificaten
-* monitoring en waarschuwingen bij certificaatvervaldata
+Mogelijke uitbreidingen van het platform:
+
+* automatische certificaatrotatie
+* monitoring van certificaatverval
+* waarschuwingen bij bijna verlopen certificaten
 
