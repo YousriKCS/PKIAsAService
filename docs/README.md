@@ -1,28 +1,27 @@
 # 🔐 PKI as a Service
 
 
+##  Auteurs
 
-## 👨‍💻 Auteurs
-
-**Yousri Khalfallah**
+**Yousri Khalfallah** &
 **Anass El Hamdaoui**
 
 
 
-## 🎓 Onderwijsinstelling
+##  Onderwijsinstelling
 
 **KdG Hogeschool**
 Toegepaste Informatica – Systeem- en Netwerkbeheer
 
 
 
-## 📅 Academiejaar
+##  Academiejaar
 
 2025 – 2026
 
 
 
-## 🏢 Stagebedrijf
+##  Stagebedrijf
 
 **FlowFactor**
 
@@ -31,7 +30,7 @@ Het bedrijf specialiseert zich in **Infrastructure as Code**, **cloud-native arc
 
 
 
-# 📖 Projectbeschrijving
+#  Projectbeschrijving
 
 Dit project richt zich op het ontwerpen en implementeren van een **PKI as a Service platform** dat het beheer van digitale certificaten automatiseert binnen moderne cloudomgevingen.
 
@@ -39,10 +38,10 @@ Public Key Infrastructure (PKI) speelt een cruciale rol in het beveiligen van co
 
 Daarom heeft dit project als doel een geautomatiseerde oplossing te ontwikkelen die instaat voor:
 
-* 🔑 Certificaatuitgifte
-* 🔄 Certificaatvernieuwing
-* ❌ Certificaatintrekking
-* 📦 Veilige distributie van certificaten
+*  Certificaatuitgifte
+*  Certificaatvernieuwing
+*  Certificaatintrekking
+*  Veilige distributie van certificaten
 
 Het platform combineert zowel **interne** als **externe Certificate Authorities** om veilige communicatie mogelijk te maken voor:
 
@@ -52,12 +51,11 @@ Het platform combineert zowel **interne** als **externe Certificate Authorities*
 De oplossing wordt uitgerold in een **cloud-native omgeving** met behulp van container orchestration en infrastructuurautomatisering.
 
 
-
-# 🛠 Technologieën en Tools
+# Technologieën en Tools
 
 Voor dit project worden verschillende moderne **DevOps- en cloudtechnologieën** gebruikt.
 
-## ☁️ Infrastructuur
+##  Infrastructuur
 
 **Terraform**
 Infrastructure as Code tool om infrastructuur automatisch te provisioneren.
@@ -66,8 +64,7 @@ Infrastructure as Code tool om infrastructuur automatisch te provisioneren.
 Cloudprovider waarop de infrastructuur en Kubernetes-omgeving worden gehost.
 
 
-
-## 📦 Container Orchestratie
+##  Container Orchestratie
 
 **Kubernetes**
 
@@ -75,7 +72,7 @@ Wordt gebruikt om containerized applicaties te orchestreren en beheren.
 
 
 
-## 🔐 PKI en Security
+## PKI en Security
 
 **HashiCorp Vault**
 
@@ -91,7 +88,7 @@ Wordt gebruikt als externe Certificate Authority voor publiek vertrouwde HTTPS-c
 
 
 
-## 🌐 Netwerk
+##  Netwerk
 
 **Kubernetes Ingress Controller**
 
@@ -103,13 +100,13 @@ Verantwoordelijk voor:
 
 
 
-# 🏗 Architectuuroverzicht
+#  Architectuuroverzicht
 
 De oplossing is opgebouwd volgens een **gelaagde architectuur**, waarbij infrastructuur, platform en beveiliging duidelijk gescheiden zijn.
 
 
 
-## 1️⃣ Infrastructuurlaag
+## 1️ Infrastructuurlaag
 
 De infrastructuur wordt automatisch uitgerold met **Terraform** op het **OVHcloud-platform**.
 
@@ -121,7 +118,7 @@ Deze laag bevat:
 
 
 
-## 2️⃣ Platformlaag
+## Platformlaag
 
 Het **Kubernetes cluster** vormt het platform waarop alle applicaties en services draaien.
 
@@ -133,7 +130,7 @@ Componenten:
 
 
 
-## 3️⃣ Securitylaag
+## Securitylaag
 
 Het certificaatbeheer wordt opgesplitst in **interne** en **externe** certificaten.
 
@@ -147,16 +144,16 @@ Worden uitgegeven door **Let's Encrypt** voor publiek toegankelijke services via
 
 
 
-# ⚙️ Werking van het systeem
+#  Werking van het systeem
 
-## 🚀 Infrastructure Deployment
+##  Infrastructure Deployment
 
 Terraform wordt gebruikt om de volledige infrastructuur automatisch te deployen op OVHcloud.
 Het Kubernetes cluster wordt hierbij geconfigureerd om de verschillende platformcomponenten te hosten.
 
 
 
-## 🔐 Interne certificaatstroom
+##  Interne certificaatstroom
 
 Interne services die binnen het Kubernetes cluster draaien, kunnen certificaten aanvragen bij **HashiCorp Vault**.
 
@@ -171,7 +168,7 @@ Dit maakt **service-to-service beveiliging** mogelijk binnen het cluster.
 
 
 
-## 🌍 Externe certificaatstroom
+##  Externe certificaatstroom
 
 Publiek toegankelijke services verkrijgen certificaten via **Let's Encrypt** met behulp van het **ACME-protocol**.
 
@@ -185,7 +182,8 @@ Workflow:
 Hierdoor wordt al het externe verkeer veilig versleuteld.
 
 
-# 🎯 Doelstellingen van het project
+
+#  Doelstellingen van het project
 
 De belangrijkste doelstellingen van dit project zijn:
 
@@ -197,11 +195,10 @@ De belangrijkste doelstellingen van dit project zijn:
 
 
 
-# 🔮 Toekomstige uitbreidingen
+#  Toekomstige uitbreidingen
 
 Mogelijke uitbreidingen van het platform:
 
 * automatische certificaatrotatie
 * monitoring van certificaatverval
-* waarschuwingen bij bijna verlopen certificaten
 
