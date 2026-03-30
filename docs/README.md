@@ -1,4 +1,4 @@
-# 🔐 PKI as a Service
+# PKI as a Service
 
 
 ##  Auteurs
