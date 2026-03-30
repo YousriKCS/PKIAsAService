@@ -106,7 +106,7 @@ De oplossing is opgebouwd volgens een **gelaagde architectuur**, waarbij infrast
 
 
 
-## 1️ Infrastructuurlaag
+## Infrastructuurlaag
 
 De infrastructuur wordt automatisch uitgerold met **Terraform** op het **OVHcloud-platform**.
 
