@@ -160,25 +160,6 @@ Examples include:
 
 These outputs are also stored in the Terraform state and can be referenced by other modules or scripts.
 
-
-## Terraform State File (terraform.tfstate)
-
-Although not manually written, Terraform automatically generates a **state file** called:
-
-# terraform.tfstate
-
-
-This file stores the current state of the infrastructure that Terraform manages.
-
-It contains information such as:
-
-- resource IDs
-- infrastructure metadata
-- current configuration state
-
-Terraform uses this file to compare the **desired state** (defined in `.tf` files) with the **actual state** of the infrastructure.
-
-
 ## Typical Terraform Project Structure
 
 terraform/
