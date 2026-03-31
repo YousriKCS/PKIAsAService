@@ -1,3 +1,4 @@
+# terraform version & providers 
 terraform {
   required_version = ">= 1.0.0"
 
@@ -13,6 +14,7 @@ terraform {
   }
 }
 
+# provider api keys
 provider "ovh" {
   endpoint           = var.ovh_endpoint
   application_key    = var.ovh_application_key
@@ -20,26 +22,31 @@ provider "ovh" {
   consumer_key       = var.ovh_consumer_key
 }
 
+# project Id
 data "ovh_cloud_project" "project" {
   service_name = var.service_name
 }
 
+# cluster K8s
 resource "ovh_cloud_project_kube" "cluster" {
   service_name = var.service_name
   name         = "pki_kubernetes-cluster"
   region       = "GRA9"
 }
 
+# K8s config
 provider "kubernetes" {
   config_path = "~/.kube/config"
 }
 
+# K8s namespace
 resource "kubernetes_namespace" "pki" {
   metadata {
     name = "pki-system"
   }
 }
 
+# nodepool
 resource "ovh_cloud_project_kube_nodepool" "pki-pool1" {
   service_name  = var.service_name
   kube_id       = ovh_cloud_project_kube.cluster.id
@@ -48,4 +55,24 @@ resource "ovh_cloud_project_kube_nodepool" "pki-pool1" {
   desired_nodes = 1
   min_nodes     = 1
   max_nodes     = 2
+}
+
+# private network
+resource "ovh_cloud_project_network_private" "pki_net" {
+  service_name = var.service_name
+  vlan_id      = 0
+  name         = "pki-private-network"
+  regions      = ["GRA9"]
+}
+
+# subnet of the private network
+resource "ovh_cloud_project_network_private_subnet" "pki_subnet" {
+  service_name = var.service_name
+  network_id   = ovh_cloud_project_network_private.pki_net.id
+  region       = "GRA9"
+  network      = "10.0.0.0/24"
+  start        = "10.0.0.2"
+  end          = "10.0.0.254"
+  dhcp         = true
+  no_gateway   = false
 }

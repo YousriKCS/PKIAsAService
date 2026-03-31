@@ -177,4 +177,54 @@ This structure helps organize the infrastructure configuration and separates:
 - variable declarations
 - variable values
 - output information
+
+
+
+#Show details of a specific Terraform resource
+
+#Private network:
+terraform state show ovh_cloud_project_network_private.pki_net
+
+#Private subnet:
+terraform state show ovh_cloud_project_network_private_subnet.pki_subnet
+
+#Kubernetes cluster:
+terraform state show ovh_cloud_project_kube.cluster
+
+#Node pool:
+terraform state show ovh_cloud_project_kube_nodepool.pki-pool1
+
+
+#Kubernetes Verification Commands
+##Check cluster connection
+kubectl cluster-info
+##Show nodes in the cluster
+kubectl get nodes
+##Show pods in all namespaces
+kubectl get pods -A
+##Show namespaces
+kubectl get ns
+##Show resources inside the PKI namespace
+kubectl get all -n pki-system
+#Network Verification Commands
+##Show node networking information
+kubectl get nodes -o wide
+##Show node details
+kubectl describe node <node-name>
+
+#Example:
+kubectl describe node pool1-node-xxxx
+
+#Terraform Infrastructure Lifecycle
+##Typical workflow used during deployment:
+
+terraform init
+terraform plan
+terraform apply
+terraform destroy
+
+# show private network
+terraform state show ovh_cloud_project_kube.cluster
+terraform state show ovh_cloud_project_network_private.pki_net
+terraform state show ovh_cloud_project_network_private_subnet.pki_subnet
 ```
