@@ -1,3 +1,4 @@
+# api keys
 variable "ovh_application_key" {
   type      = string
   sensitive = true
@@ -15,4 +16,10 @@ variable "ovh_consumer_key" {
 
 variable "ovh_endpoint" {
   type = string
+}
+
+# project variable name
+variable "service_name" {
+  type        = string
+  description = "OVH Public Cloud Project ID"
 }

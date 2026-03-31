@@ -15,3 +15,7 @@ provider "ovh" {
   application_secret = var.ovh_application_secret
   consumer_key       = var.ovh_consumer_key
 }
+
+data "ovh_cloud_project" "project" {
+  service_name = var.service_name
+}
