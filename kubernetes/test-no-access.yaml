@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pki-test-app-wrong-role
+  namespace: pki-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pki-test-wrong-role
+  template:
+    metadata:
+      labels:
+        app: pki-test-wrong-role
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "wrong-role"
+        vault.hashicorp.com/agent-inject-secret-config.txt: "secret/data/pki-test"
+        vault.hashicorp.com/agent-inject-template-config.txt: |
+          {{- with secret "secret/data/pki-test" -}}
+          {{ .Data.data.message }}
+          {{- end }}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx
