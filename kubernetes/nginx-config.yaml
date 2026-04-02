@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: pki-system
+data:
+  default.conf: |
+    server {
+        listen 443 ssl;
+        server_name localhost;
+
+        # Vault injecteert deze bestanden hier:
+        ssl_certificate     /vault/secrets/tls.crt;
+        ssl_certificate_key /vault/secrets/tls.key;
+
+        location / {
+            root   /usr/share/nginx/html;
+            index  index.html index.htm;
+        }
+    }

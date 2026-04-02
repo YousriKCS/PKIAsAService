@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pki-test-app-dynamic
+  namespace: pki-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pki-test-dynamic
+  template:
+    metadata:
+      labels:
+        app: pki-test-dynamic
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "internal-dot-local"
+
+        # Certificaat aanvragen
+        vault.hashicorp.com/agent-inject-secret-tls.crt: "pki/issue/internal-dot-local"
+        vault.hashicorp.com/agent-inject-template-tls.crt: |
+          {{- with secret "pki/issue/internal-dot-local" "common_name=test-app.pki-system.svc" -}}
+          {{ .Data.certificate }}
+          {{- end -}}
+
+        # Private Key aanvragen
+        vault.hashicorp.com/agent-inject-secret-tls.key: "pki/issue/internal-dot-local"
+        vault.hashicorp.com/agent-inject-template-tls.key: |
+          {{- with secret "pki/issue/internal-dot-local" "common_name=test-app.pki-system.svc" -}}
+          {{ .Data.private_key }}
+          {{- end -}}
+
+        # CA Chain aanvragen
+        vault.hashicorp.com/agent-inject-secret-ca.crt: "pki/issue/internal-dot-local"
+        vault.hashicorp.com/agent-inject-template-ca.crt: |
+          {{- with secret "pki/issue/internal-dot-local" "common_name=test-app.pki-system.svc" -}}
+          {{ .Data.issuing_ca }}
+          {{- end -}}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx
+          ports:
+            - containerPort: 443 # We luisteren nu op HTTPS
+          volumeMounts:
+            # Hier koppelen we de Nginx config aan de container
+            - name: config-volume
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        # Hier definiëren we het volume op basis van de ConfigMap
+        - name: config-volume
+          configMap:
+            name: nginx-config
