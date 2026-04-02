@@ -227,4 +227,29 @@ terraform destroy
 terraform state show ovh_cloud_project_kube.cluster
 terraform state show ovh_cloud_project_network_private.pki_net
 terraform state show ovh_cloud_project_network_private_subnet.pki_subnet
+
+# output config file
+terraform output -raw kubeconfig > kubeconfig.yaml
+export KUBECONFIG=./kubeconfig.yaml
+kubectl get nodes
+kubectl get pods -A
+
+# testing pods for internal communication in a private network
+kubectl run pod-a --image=busybox --restart=Never -- sleep 3600
+kubectl run pod-b --image=busybox --restart=Never -- sleep 3600
+kubectl get pods
+
+
+kubectl exec -it pod-a -- sh
+# now ping pod b
+ping 10.2.0.7
+# we get:
+PING 10.2.0.7 (10.2.0.7): 56 data bytes
+64 bytes from 10.2.0.7: seq=0 ttl=63 time=0.409 ms
+64 bytes from 10.2.0.7: seq=1 ttl=63 time=0.154 ms
+
+nslookup kubernetes.default
+Server:		10.3.0.10
+Address:	10.3.0.10:53
+
 ```

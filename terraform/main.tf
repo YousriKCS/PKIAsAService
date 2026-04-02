@@ -27,11 +27,34 @@ data "ovh_cloud_project" "project" {
   service_name = var.service_name
 }
 
+# private network
+resource "ovh_cloud_project_network_private" "pki_net" {
+  service_name = var.service_name
+  vlan_id      = 0
+  name         = "pki-private-network"
+  regions      = ["GRA9"]
+}
+
+# subnet of the private network
+resource "ovh_cloud_project_network_private_subnet" "pki_subnet" {
+  service_name = var.service_name
+  network_id   = ovh_cloud_project_network_private.pki_net.id
+  region       = "GRA9"
+  network      = "10.0.0.0/24"
+  start        = "10.0.0.2"
+  end          = "10.0.0.254"
+  dhcp         = true
+  no_gateway   = false
+}
+
 # cluster K8s
 resource "ovh_cloud_project_kube" "cluster" {
   service_name = var.service_name
   name         = "pki_kubernetes-cluster"
   region       = "GRA9"
+
+  private_network_id = tolist(ovh_cloud_project_network_private.pki_net.regions_attributes[*].openstackid)[0]
+  depends_on = [ovh_cloud_project_network_private_subnet.pki_subnet]
 }
 
 # K8s config
@@ -58,22 +81,3 @@ resource "ovh_cloud_project_kube_nodepool" "pki-pool1" {
   max_nodes     = 2
 }
 
-# private network
-resource "ovh_cloud_project_network_private" "pki_net" {
-  service_name = var.service_name
-  vlan_id      = 0
-  name         = "pki-private-network"
-  regions      = ["GRA9"]
-}
-
-# subnet of the private network
-resource "ovh_cloud_project_network_private_subnet" "pki_subnet" {
-  service_name = var.service_name
-  network_id   = ovh_cloud_project_network_private.pki_net.id
-  region       = "GRA9"
-  network      = "10.0.0.0/24"
-  start        = "10.0.0.2"
-  end          = "10.0.0.254"
-  dhcp         = true
-  no_gateway   = false
-}
