@@ -35,16 +35,17 @@ resource "ovh_cloud_project_kube" "cluster" {
 }
 
 # K8s config
-provider "kubernetes" {
-  config_path = "~/.kube/config"
-}
+#provider "kubernetes" {
+# config_path = "~/.kube/config"
+#}
 
 # K8s namespace
-resource "kubernetes_namespace" "pki" {
-  metadata {
-    name = "pki-system"
-  }
-}
+#resource "kubernetes_namespace" "pki" {
+# metadata {
+#  name = "pki-system"
+#}
+#}
+
 
 # nodepool
 resource "ovh_cloud_project_kube_nodepool" "pki-pool1" {

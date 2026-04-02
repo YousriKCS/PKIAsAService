@@ -1,2 +1,25 @@
 terraform/terraform.tfvars
 *.tfvars
+
+kubeconfig-4r6zvh.yml
+kubeconfig-new.yaml
+# Terraform
+*.tfstate
+*.tfstate.backup
+*.tfvars
+.terraform.lock.hcl
+
+# Kubernetes (sensitive access)
+kubeconfig*
+*.kubeconfig
+
+# Certificates & secrets
+*.key
+*.pem
+*.crt
+*.pfx
+
+# IDE / OS
+.vscode/
+.idea/
+*.log
