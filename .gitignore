@@ -22,5 +22,10 @@ kubeconfig*
 # IDE / OS
 .vscode/
 .idea/
+
 *.log.DS_Store
 .DS_Store
+
+
+*.json
+
