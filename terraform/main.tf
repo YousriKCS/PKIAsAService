@@ -5,7 +5,7 @@ terraform {
   required_providers {
     ovh = {
       source  = "ovh/ovh"
-      version = "~> 2.0"
+      version = "~> 2.12"
     }
     kubernetes = {
       source = "hashicorp/kubernetes"
@@ -47,6 +47,17 @@ resource "ovh_cloud_project_network_private_subnet" "pki_subnet" {
   no_gateway   = false
 }
 
+# gateway for outbound internet access from the private network
+resource "ovh_cloud_project_gateway" "pki_gateway" {
+  service_name = var.service_name
+  name         = "pki-gateway"
+  model        = "s"
+  region       = ovh_cloud_project_network_private_subnet.pki_subnet.region
+
+  network_id = tolist(ovh_cloud_project_network_private.pki_net.regions_attributes[*].openstackid)[0]
+  subnet_id  = ovh_cloud_project_network_private_subnet.pki_subnet.id
+}
+
 # cluster K8s
 resource "ovh_cloud_project_kube" "cluster" {
   service_name = var.service_name
@@ -54,20 +65,11 @@ resource "ovh_cloud_project_kube" "cluster" {
   region       = "GRA9"
 
   private_network_id = tolist(ovh_cloud_project_network_private.pki_net.regions_attributes[*].openstackid)[0]
-  depends_on = [ovh_cloud_project_network_private_subnet.pki_subnet]
+  depends_on = [
+    ovh_cloud_project_network_private_subnet.pki_subnet,
+    #ovh_cloud_project_gateway.pki_gateway
+  ]
 }
-
-# K8s config
-#provider "kubernetes" {
-# config_path = "~/.kube/config"
-#}
-
-# K8s namespace
-#resource "kubernetes_namespace" "pki" {
-# metadata {
-#  name = "pki-system"
-#}
-#}
 
 
 # nodepool

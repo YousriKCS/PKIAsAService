@@ -238,6 +238,7 @@ kubectl get pods -A
 kubectl run pod-a --image=busybox --restart=Never -- sleep 3600
 kubectl run pod-b --image=busybox --restart=Never -- sleep 3600
 kubectl get pods
+kubectl get pods -o wide
 
 
 kubectl exec -it pod-a -- sh
@@ -251,5 +252,7 @@ PING 10.2.0.7 (10.2.0.7): 56 data bytes
 nslookup kubernetes.default
 Server:		10.3.0.10
 Address:	10.3.0.10:53
+
+terraform state list
 
 ```
