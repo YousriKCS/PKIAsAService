@@ -22,4 +22,4 @@ kubeconfig*
 # IDE / OS
 .vscode/
 .idea/
-*.log
+*.log.DS_Store

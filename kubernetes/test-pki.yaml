@@ -1,26 +1,19 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: v1
+kind: Pod
 metadata:
-  name: pki-test-app
+  name: pki-test
   namespace: pki-system
+  annotations:
+    vault.hashicorp.com/agent-inject: "true"
+    vault.hashicorp.com/role: "internal-dot-local"
+    vault.hashicorp.com/agent-inject-secret-config.txt: "secret/data/pki-test"
+    vault.hashicorp.com/agent-inject-template-config.txt: |
+      {{- with secret "secret/data/pki-test" -}}
+      message={{ .Data.data.message }}
+      {{- end }}
 spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: pki-test
-  template:
-    metadata:
-      labels:
-        app: pki-test
-      annotations:
-        vault.hashicorp.com/agent-inject: "true"
-        vault.hashicorp.com/role: "internal-dot-local"
-        vault.hashicorp.com/agent-inject-secret-config.txt: "secret/data/pki-test"
-        vault.hashicorp.com/agent-inject-template-config.txt: |
-          {{- with secret "secret/data/pki-test" -}}
-          {{ .Data.data.message }}
-          {{- end }}
-    spec:
-      containers:
-        - name: nginx
-          image: nginx
+  serviceAccountName: default
+  containers:
+    - name: app
+      image: busybox
+      command: ["sh", "-c", "sleep 3600"]
