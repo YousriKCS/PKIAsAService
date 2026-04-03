@@ -255,4 +255,10 @@ Address:	10.3.0.10:53
 
 terraform state list
 
+# now we can start a test application 
+
+kubectl apply -f ../kubernetes/test-pki.yaml
+
+kubectl get pods -n pki-system
+
 ```
