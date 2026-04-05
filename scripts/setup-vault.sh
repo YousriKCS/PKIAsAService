@@ -4,7 +4,7 @@ set -euo pipefail
 # =========================
 # Config
 # =========================
-KUBECONFIG_PATH="${KUBECONFIG_PATH:-../kubernetes/kubeconfig.yaml}"
+KUBECONFIG_PATH="${KUBECONFIG_PATH:-../kubernetes/kubeconfig1.yaml}"
 VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
 APP_NAMESPACE="${APP_NAMESPACE:-pki-system}"
 VAULT_RELEASE="${VAULT_RELEASE:-vault}"
@@ -376,17 +376,14 @@ if [[ "$SKIP_KV_TEST" != "true" ]]; then
 
   kubectl apply -f "$KV_TEST_YAML"
 
-  write_step "Wachten tot KV deployment klaar is"
-  kubectl rollout status deployment/"$KV_DEPLOYMENT_NAME" -n "$APP_NAMESPACE" --timeout=300s
+  write_step "Wachten tot KV pod klaar is"
+kubectl wait --for=condition=Ready pod/pki-test -n "$APP_NAMESPACE" --timeout=300s
 
-  write_step "KV pods tonen"
-  kubectl get pods -n "$APP_NAMESPACE"
+write_step "KV pods tonen"
+kubectl get pods -n "$APP_NAMESPACE"
 
-  kv_pod_name="$(get_pod_for_deployment "$APP_NAMESPACE" "$KV_DEPLOYMENT_NAME")"
-  [[ -n "$kv_pod_name" ]] || fail "Geen running pod gevonden voor deployment $KV_DEPLOYMENT_NAME in namespace $APP_NAMESPACE"
-
-  write_step "KV secret injectie controleren"
-  kubectl exec -n "$APP_NAMESPACE" "$kv_pod_name" -- cat /vault/secrets/config.txt
+write_step "KV secret injectie controleren"
+kubectl exec -n "$APP_NAMESPACE" pki-test -- cat /vault/secrets/config.txt
 fi
 
 # =========================
