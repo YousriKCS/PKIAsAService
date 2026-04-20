@@ -261,4 +261,16 @@ kubectl apply -f ../kubernetes/test-pki.yaml
 
 kubectl get pods -n pki-system
 
+# install all the required CLI tools
+kubectl version --client
+helm version
+jq --version
+realpath --version
+
+# verify 
+kubectl version --client
+helm version
+jq --version
+realpath --version
+
 ```
