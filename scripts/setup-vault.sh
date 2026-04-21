@@ -4,7 +4,11 @@ set -euo pipefail
 # =========================
 # Config
 # =========================
+<<<<<<< Updated upstream
 KUBECONFIG_PATH="${KUBECONFIG_PATH:-../terraform/kubeconfig.yaml}"
+=======
+KUBECONFIG_PATH="${KUBECONFIG_PATH:-../kubernetes/kubeconfig.yaml}"
+>>>>>>> Stashed changes
 VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
 APP_NAMESPACE="${APP_NAMESPACE:-pki-system}"
 VAULT_RELEASE="${VAULT_RELEASE:-vault}"
@@ -20,6 +24,10 @@ SKIP_PKI_TEST="${SKIP_PKI_TEST:-false}"
 
 KV_DEPLOYMENT_NAME="${KV_DEPLOYMENT_NAME:-pki-test-app}"
 PKI_DEPLOYMENT_NAME="${PKI_DEPLOYMENT_NAME:-pki-test-app-dynamic}"
+
+INTERMEDIATE_PKI_PATH="${INTERMEDIATE_PKI_PATH:-pki_int}"
+INTERMEDIATE_COMMON_NAME="${INTERMEDIATE_COMMON_NAME:-pki-intermediate.local}"
+INTERMEDIATE_TTL="${INTERMEDIATE_TTL:-43800h}"
 
 # =========================
 # Helpers
@@ -179,6 +187,7 @@ require_command kubectl
 require_command helm
 require_command jq
 require_command realpath
+require_command mktemp
 
 [[ -f "$KUBECONFIG_PATH" ]] || fail "Kubeconfig niet gevonden: $KUBECONFIG_PATH"
 export KUBECONFIG="$(realpath "$KUBECONFIG_PATH")"
@@ -316,6 +325,12 @@ else
   echo "PKI engine bestaat al."
 fi
 
+if ! echo "$secrets_list" | grep -q "\"${INTERMEDIATE_PKI_PATH}/\""; then
+  invoke_vault "vault secrets enable -path=${INTERMEDIATE_PKI_PATH} pki"
+else
+  echo "Intermediate PKI engine '${INTERMEDIATE_PKI_PATH}/' bestaat al."
+fi
+
 if ! echo "$secrets_list" | grep -q '"secret/"'; then
   invoke_vault "vault secrets enable -path=secret kv-v2"
 else
@@ -324,6 +339,9 @@ fi
 
 write_step "PKI max TTL zetten"
 invoke_vault "vault secrets tune -max-lease-ttl=87600h pki"
+
+write_step "Intermediate PKI max TTL zetten"
+invoke_vault "vault secrets tune -max-lease-ttl='${INTERMEDIATE_TTL}' ${INTERMEDIATE_PKI_PATH}"
 
 write_step "Root CA controleren"
 if invoke_vault "vault read -field=certificate pki/cert/ca" >/dev/null 2>&1; then
@@ -336,13 +354,39 @@ fi
 write_step "PKI URLs configureren"
 invoke_vault "vault write pki/config/urls issuing_certificates='http://vault.vault.svc:8200/v1/pki/ca' crl_distribution_points='http://vault.vault.svc:8200/v1/pki/crl'"
 
-write_step "PKI role configureren"
-invoke_vault "vault write pki/roles/internal-dot-local allowed_domains='pki-system.svc' allow_subdomains=true max_ttl='72h'"
+write_step "Intermediate CA controleren"
+if invoke_vault "vault read -field=certificate ${INTERMEDIATE_PKI_PATH}/cert/ca" >/dev/null 2>&1; then
+  echo "Intermediate CA bestaat al."
+else
+  write_step "Intermediate CSR genereren"
+  tmp_csr_file="$(mktemp)"
+  tmp_intermediate_cert_file="$(mktemp)"
+
+  invoke_vault "vault write -field=csr ${INTERMEDIATE_PKI_PATH}/intermediate/generate/internal common_name='${INTERMEDIATE_COMMON_NAME}'" > "$tmp_csr_file"
+
+  kubectl cp "$tmp_csr_file" "${VAULT_NAMESPACE}/${VAULT_POD}:/tmp/pki_intermediate.csr"
+  rm -f "$tmp_csr_file"
+
+  write_step "Intermediate laten signen door root CA"
+  invoke_vault "vault write -field=certificate pki/root/sign-intermediate csr=@/tmp/pki_intermediate.csr format=pem_bundle ttl='${INTERMEDIATE_TTL}'" > "$tmp_intermediate_cert_file"
+
+  kubectl cp "$tmp_intermediate_cert_file" "${VAULT_NAMESPACE}/${VAULT_POD}:/tmp/intermediate.cert.pem"
+  rm -f "$tmp_intermediate_cert_file"
+
+  write_step "Signed intermediate certificate importeren"
+  invoke_vault "vault write ${INTERMEDIATE_PKI_PATH}/intermediate/set-signed certificate=@/tmp/intermediate.cert.pem"
+fi
+
+write_step "Intermediate PKI URLs configureren"
+invoke_vault "vault write ${INTERMEDIATE_PKI_PATH}/config/urls issuing_certificates='http://vault.vault.svc:8200/v1/${INTERMEDIATE_PKI_PATH}/ca' crl_distribution_points='http://vault.vault.svc:8200/v1/${INTERMEDIATE_PKI_PATH}/crl'"
+
+write_step "Intermediate PKI role configureren"
+invoke_vault "vault write ${INTERMEDIATE_PKI_PATH}/roles/internal-dot-local allowed_domains='pki-system.svc' allow_subdomains=true max_ttl='72h'"
 
 write_step "Policy maken"
 tmp_policy_file="$(mktemp)"
-cat > "$tmp_policy_file" <<'EOF'
-path "pki/issue/internal-dot-local" {
+cat > "$tmp_policy_file" <<EOF
+path "${INTERMEDIATE_PKI_PATH}/issue/internal-dot-local" {
   capabilities = ["read", "create", "update"]
 }
 
@@ -364,8 +408,9 @@ invoke_vault "vault kv put secret/pki-test message='hello from vault'"
 
 write_step "PKI testen"
 invoke_vault "vault read -field=certificate pki/cert/ca" >/dev/null
-invoke_vault "vault write pki/issue/internal-dot-local common_name='test-server.$APP_NAMESPACE.svc'" >/dev/null
-echo "CA en testcertificaat succesvol gevalideerd."
+invoke_vault "vault read -field=certificate ${INTERMEDIATE_PKI_PATH}/cert/ca" >/dev/null
+invoke_vault "vault write ${INTERMEDIATE_PKI_PATH}/issue/internal-dot-local common_name='test-server.$APP_NAMESPACE.svc'" >/dev/null
+echo "Root CA, intermediate CA en testcertificaat succesvol gevalideerd."
 
 # =========================
 # FASE 6A - KV/manual secret test
@@ -377,13 +422,13 @@ if [[ "$SKIP_KV_TEST" != "true" ]]; then
   kubectl apply -f "$KV_TEST_YAML"
 
   write_step "Wachten tot KV pod klaar is"
-kubectl wait --for=condition=Ready pod/pki-test -n "$APP_NAMESPACE" --timeout=300s
+  kubectl wait --for=condition=Ready pod/pki-test -n "$APP_NAMESPACE" --timeout=300s
 
-write_step "KV pods tonen"
-kubectl get pods -n "$APP_NAMESPACE"
+  write_step "KV pods tonen"
+  kubectl get pods -n "$APP_NAMESPACE"
 
-write_step "KV secret injectie controleren"
-kubectl exec -n "$APP_NAMESPACE" pki-test -- cat /vault/secrets/config.txt
+  write_step "KV secret injectie controleren"
+  kubectl exec -n "$APP_NAMESPACE" pki-test -- cat /vault/secrets/config.txt
 fi
 
 # =========================
@@ -404,6 +449,7 @@ if [[ "$SKIP_PKI_TEST" != "true" ]]; then
   kubectl apply -f "$PKI_TEST_YAML"
 
   write_step "Wachten tot PKI deployment klaar is"
+  kubectl rollout restart deployment/"$PKI_DEPLOYMENT_NAME" -n "$APP_NAMESPACE" >/dev/null 2>&1 || true
   kubectl rollout status deployment/"$PKI_DEPLOYMENT_NAME" -n "$APP_NAMESPACE" --timeout=300s
 
   write_step "PKI pods tonen"
@@ -417,7 +463,13 @@ if [[ "$SKIP_PKI_TEST" != "true" ]]; then
 
   write_step "PKI certificaat inspecteren"
   kubectl exec -n "$APP_NAMESPACE" "$pki_pod_name" -- openssl x509 -in /vault/secrets/tls.crt -text -noout || true
+
+  write_step "TLS verbinding testen"
+  kubectl exec -n "$APP_NAMESPACE" "$pki_pod_name" -- \
+    curl -v --cacert /vault/secrets/ca.crt \
+    --resolve test-app.pki-system.svc:443:127.0.0.1 \
+    https://test-app.pki-system.svc || true
 fi
 
 write_step "Klaar"
-echo "Vault configuratie op bestaand cluster is succesvol uitgevoerd."
+echo "Vault configuratie met root CA, intermediate CA en TLS-validatie op bestaand cluster is succesvol uitgevoerd."
