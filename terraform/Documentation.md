@@ -273,4 +273,21 @@ helm version
 jq --version
 realpath --version
 
+# port forward
+kubectl port-forward deployment/pki-test-app-dynamic 8443:443 -n pki-system
+https://localhost:8443/
+
+# loadbalancer aanmaken
+kubectl apply -f vault-lb.yaml
+kubectl get svc -n vault
+EXTERNAL-IP: 51.xxx.xxx.xxx
+https://<external-ip>:8200
+
+cat ../vault/vault-init.json
+token = ...
+http://<external-ip>:8200/v1/sys/health
+
+
+ pki-test-app-67cd58b67-6mz7f
+
 ```
