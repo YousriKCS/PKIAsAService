@@ -2,6 +2,7 @@
 set -euo pipefail
 
 echo "=== Step 1: Deploy OVH infrastructure ==="
+cd ../terraform
 terraform init
 terraform apply -auto-approve \
   -target=ovh_cloud_project_network_private.pki_net \
