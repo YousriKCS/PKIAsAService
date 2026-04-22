@@ -31,10 +31,10 @@ spec:
           {{- end -}}
 
         # CA Chain aanvragen
-        vault.hashicorp.com/agent-inject-secret-ca.crt: "pki_int/issue/internal-dot-local"
+        vault.hashicorp.com/agent-inject-secret-ca.crt: "pki/cert/ca"
         vault.hashicorp.com/agent-inject-template-ca.crt: |
-          {{- with secret "pki_int/issue/internal-dot-local" "common_name=test-app.pki-system.svc" -}}
-          {{ .Data.issuing_ca }}
+          {{- with secret "pki/cert/ca" -}}
+          {{ .Data.certificate }}
           {{- end -}}
     spec:
       containers:

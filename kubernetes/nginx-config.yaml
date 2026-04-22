@@ -7,11 +7,15 @@ data:
   default.conf: |
     server {
         listen 443 ssl;
-        server_name localhost;
+        server_name test-app.pki-system.svc;
 
-        # Vault injecteert deze bestanden hier:
+        # Server certificate from Vault
         ssl_certificate     /vault/secrets/tls.crt;
         ssl_certificate_key /vault/secrets/tls.key;
+
+        # Require and verify client certificate
+        ssl_client_certificate /vault/secrets/ca.crt;
+        ssl_verify_client on;
 
         location / {
             root   /usr/share/nginx/html;
