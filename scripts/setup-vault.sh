@@ -4,7 +4,8 @@ set -euo pipefail
 # =========================
 # Config
 # =========================
-KUBECONFIG_PATH="${KUBECONFIG_PATH:-../kubernetes/kubeconfig.yaml}"
+KUBECONFIG_PATH="${KUBECONFIG_PATH:-../terraform/kubeconfig.yaml}"
+
 VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
 APP_NAMESPACE="${APP_NAMESPACE:-pki-system}"
 VAULT_RELEASE="${VAULT_RELEASE:-vault}"
