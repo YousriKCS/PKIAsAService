@@ -29,4 +29,8 @@ kubeconfig*
 
 *.json
 
+<<<<<<< HEAD
 .terraform/
+=======
+.DS_Store
+>>>>>>> 95a33c3 (Ignore macOS metadata files)
