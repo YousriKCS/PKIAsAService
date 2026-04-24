@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# =========================
-# Config
-# =========================
 KUBECONFIG_PATH="${KUBECONFIG_PATH:-../terraform/kubeconfig.yaml}"
 VAULT_NAMESPACE="${VAULT_NAMESPACE:-vault}"
 VAULT_POD="${VAULT_POD:-vault-0}"
@@ -12,33 +9,18 @@ VAULT_INIT_FILE="${VAULT_INIT_FILE:-../vault/vault-init.json}"
 PKI_MOUNT="${PKI_MOUNT:-pki_int}"
 PKI_ROLE="${PKI_ROLE:-internal-dot-local}"
 NEW_TTL="${NEW_TTL:-3d}"
+LOCAL_TZ="${LOCAL_TZ:-Europe/Brussels}"
 
-# Optional: pass certificate number directly
 SELECTED_INDEX="${1:-}"
 
-# =========================
-# Helpers
-# =========================
-write_step() {
-  echo
-  echo "==== $1 ===="
-}
-
-fail() {
-  echo "ERROR: $1" >&2
-  exit 1
-}
-
-require_command() {
-  command -v "$1" >/dev/null 2>&1 || fail "Command '$1' not found."
-}
+write_step() { echo; echo "==== $1 ===="; }
+fail() { echo "ERROR: $1" >&2; exit 1; }
+require_command() { command -v "$1" >/dev/null 2>&1 || fail "Command '$1' not found."; }
 
 get_root_token() {
   [[ -f "$VAULT_INIT_FILE" ]] || fail "Vault init file not found: $VAULT_INIT_FILE"
-
   local token
   token="$(jq -r '.root_token' "$VAULT_INIT_FILE")"
-
   [[ -n "$token" && "$token" != "null" ]] || fail "root_token not found in $VAULT_INIT_FILE"
   echo "$token"
 }
@@ -57,21 +39,45 @@ vault_exec() {
 
 extract_cn_from_pem() {
   local pem="$1"
-
   printf "%s\n" "$pem" | openssl x509 -noout -subject 2>/dev/null \
     | sed -n 's/.*CN[[:space:]]*=[[:space:]]*//p' \
     | sed 's#/$##' \
     | head -n 1
 }
 
-# =========================
-# Start
-# =========================
+convert_to_local_time() {
+  local date_value="$1"
+
+  if date -j -f "%b %d %T %Y %Z" "$date_value" "+%Y-%m-%d %H:%M:%S %Z" >/dev/null 2>&1; then
+    TZ="$LOCAL_TZ" date -j -f "%b %d %T %Y %Z" "$date_value" "+%Y-%m-%d %H:%M:%S %Z"
+  else
+    TZ="$LOCAL_TZ" date -d "$date_value" "+%Y-%m-%d %H:%M:%S %Z"
+  fi
+}
+
+get_cert_dates_from_pem() {
+  local pem="$1"
+
+  printf "%s\n" "$pem" \
+    | openssl x509 -noout -startdate -enddate 2>/dev/null \
+    | while IFS= read -r line; do
+        date_value="$(echo "$line" | cut -d= -f2-)"
+        local_date="$(convert_to_local_time "$date_value" 2>/dev/null || echo "$date_value")"
+
+        if [[ "$line" == notBefore* ]]; then
+          echo "Created: $local_date"
+        else
+          echo "Expires: $local_date"
+        fi
+      done
+}
+
 write_step "Checking prerequisites"
 require_command kubectl
 require_command jq
 require_command realpath
 require_command openssl
+require_command date
 
 [[ -f "$KUBECONFIG_PATH" ]] || fail "Kubeconfig not found: $KUBECONFIG_PATH"
 export KUBECONFIG
@@ -94,44 +100,49 @@ done < <(vault_exec "vault list -format=json ${PKI_MOUNT}/certs" | jq -r '.[]')
 [[ ${#CERT_SERIALS[@]} -gt 0 ]] || fail "No certificates found in mount '${PKI_MOUNT}'"
 
 write_step "Fetching revoked certificate serial numbers"
-REVOKED_SERIALS_JSON="$(vault_exec "vault list -format=json ${PKI_MOUNT}/certs/revoked" || true)"
-
-REVOKED_SERIALS=()
-if [[ -n "$REVOKED_SERIALS_JSON" ]]; then
-  while IFS= read -r line; do
-    [[ -n "$line" ]] && REVOKED_SERIALS+=("$line")
-  done < <(echo "$REVOKED_SERIALS_JSON" | jq -r '.[]?' 2>/dev/null || true)
-fi
+REVOKED_SERIALS_TEXT="$(
+  vault_exec "vault list -format=json ${PKI_MOUNT}/certs/revoked" 2>/dev/null \
+  | jq -r '.[]?' 2>/dev/null || true
+)"
 
 AVAILABLE_CERTS=()
-for cert in "${CERT_SERIALS[@]}"; do
-  is_revoked=false
-  for revoked in "${REVOKED_SERIALS[@]}"; do
-    if [[ "$cert" == "$revoked" ]]; then
-      is_revoked=true
-      break
-    fi
-  done
 
-  if [[ "$is_revoked" == false ]]; then
-    AVAILABLE_CERTS+=("$cert")
+for cert in "${CERT_SERIALS[@]}"; do
+  if echo "$REVOKED_SERIALS_TEXT" | grep -Fxq "$cert"; then
+    continue
   fi
+  AVAILABLE_CERTS+=("$cert")
 done
 
 [[ ${#AVAILABLE_CERTS[@]} -gt 0 ]] || fail "No non-revoked certificates available in mount '${PKI_MOUNT}'"
 
+echo
 echo "Available non-revoked certificates:"
+echo
+
 for i in "${!AVAILABLE_CERTS[@]}"; do
   serial="${AVAILABLE_CERTS[$i]}"
   cert_json="$(vault_exec "vault read -format=json ${PKI_MOUNT}/cert/${serial}" 2>/dev/null || true)"
   cert_pem="$(echo "$cert_json" | jq -r '.data.certificate // empty')"
+
   cn="$(extract_cn_from_pem "$cert_pem")"
   [[ -z "$cn" ]] && cn="unknown"
-  printf "%d) %s  |  CN=%s\n" "$((i + 1))" "$serial" "$cn"
+
+  DATES="$(get_cert_dates_from_pem "$cert_pem" || true)"
+  CREATED="$(echo "$DATES" | grep "Created:" | sed 's/Created: //')"
+  EXPIRES="$(echo "$DATES" | grep "Expires:" | sed 's/Expires: //')"
+
+  [[ -z "$CREATED" ]] && CREATED="unknown"
+  [[ -z "$EXPIRES" ]] && EXPIRES="unknown"
+
+  printf "%d) %s\n" "$((i + 1))" "$serial"
+  printf "   CN:      %s\n" "$cn"
+  printf "   Created: %s\n" "$CREATED"
+  printf "   Expires: %s\n" "$EXPIRES"
+  echo
 done
 
 if [[ -z "$SELECTED_INDEX" ]]; then
-  echo
   read -rp "Enter the number of the certificate to reissue with the configured TTL (${NEW_TTL}): " SELECTED_INDEX
 fi
 
@@ -153,9 +164,12 @@ OLD_CERT_PEM="$(echo "$CERT_DETAILS" | jq -r '.data.certificate // empty')"
 COMMON_NAME="$(extract_cn_from_pem "$OLD_CERT_PEM")"
 [[ -n "$COMMON_NAME" ]] || fail "Could not determine Common Name from certificate."
 
+OLD_DATES="$(get_cert_dates_from_pem "$OLD_CERT_PEM" || true)"
+
 echo "Selected certificate:"
 echo "Old serial : $OLD_SERIAL"
 echo "Common Name: $COMMON_NAME"
+echo "$OLD_DATES"
 echo "New TTL    : $NEW_TTL"
 
 echo
@@ -180,11 +194,14 @@ NEW_CA="$(echo "$ISSUE_JSON" | jq -r '.data.issuing_ca // empty')"
 
 [[ -n "$NEW_SERIAL" ]] || fail "Failed to extract new serial number."
 
+NEW_DATES="$(get_cert_dates_from_pem "$NEW_CERT" || true)"
+
 write_step "New certificate issued"
 echo "Old serial : $OLD_SERIAL"
 echo "New serial : $NEW_SERIAL"
 echo "Common Name: $COMMON_NAME"
-echo "TTL       : $NEW_TTL"
+echo "TTL        : $NEW_TTL"
+echo "$NEW_DATES"
 
 OUTPUT_DIR="./reissued-certs/${COMMON_NAME//\*/wildcard}_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$OUTPUT_DIR"
@@ -204,8 +221,12 @@ if [[ "$REVOKE_OLD" =~ ^(y|Y|yes|YES)$ ]]; then
   vault_exec "vault write ${PKI_MOUNT}/revoke serial_number='${OLD_SERIAL}'"
 
   write_step "Verifying old certificate is revoked"
-  REVOKED_LIST="$(vault_exec "vault list -format=json ${PKI_MOUNT}/certs/revoked" || true)"
-  echo "$REVOKED_LIST" | grep -Fq "$OLD_SERIAL" || fail "Old serial '$OLD_SERIAL' not found in revoked list"
+  REVOKED_LIST="$(
+    vault_exec "vault list -format=json ${PKI_MOUNT}/certs/revoked" 2>/dev/null \
+    | jq -r '.[]?' 2>/dev/null || true
+  )"
+
+  echo "$REVOKED_LIST" | grep -Fxq "$OLD_SERIAL" || fail "Old serial '$OLD_SERIAL' not found in revoked list"
 
   echo "Old certificate revoked."
 else
