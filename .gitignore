@@ -29,6 +29,14 @@ kubeconfig*
 
 *.json
 
+*client.key
+*client.pub 
+*client.conf
+*vpn.conf
+*setup-wireguard-vault.sh
+*wireguard.yaml
+
+
 <<<<<<< HEAD
 .terraform/
 =======

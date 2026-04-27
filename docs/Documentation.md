@@ -288,6 +288,32 @@ token = ...
 http://<external-ip>:8200/v1/sys/health
 
 
- pki-test-app-67cd58b67-6mz7f
+pki-test-app-67cd58b67-6mz7f
+export KUBECONFIG=../terraform/kubeconfig.yaml
+
+kubectl get certificates -A
+kubectl get orders -A
+kubectl get challenges -A
+
+kubectl get svc -n ingress-nginx
+
+
+SERIAL="0b:de:7e:2a:a9:33:b7:f8:cd:15:cf:f7:bd:12:92:88:8c:ee:12:ad"
+
+kubectl exec -n vault vault-0 -- sh -c "
+export VAULT_ADDR='http://127.0.0.1:8200'
+export VAULT_TOKEN='$ROOT_TOKEN'
+vault read pki_int/cert/$SERIAL
+"
+
+
+VPN
+
+ping 10.13.13.1
+kubectl get svc -n vault
+kubectl get pods -n vpn
+kubectl exec -n vpn deploy/wireguard -- curl -s http://10.3.212.111:8200/v1/sys/health
+
+
 
 ```
