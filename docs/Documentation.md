@@ -314,6 +314,12 @@ kubectl get svc -n vault
 kubectl get pods -n vpn
 kubectl exec -n vpn deploy/wireguard -- curl -s http://10.3.212.111:8200/v1/sys/health
 
+export VAULT_ADDR=http://10.13.13.1:8200
+export VAULT_TOKEN=$(jq -r '.root_token' ../vault/vault-init.json)
+
+vault status
+vault read totp/code/admin
+vault write totp/code/admin code=<CODE_FROM_PHONE>
 
 
 ```

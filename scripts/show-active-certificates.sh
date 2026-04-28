@@ -32,6 +32,18 @@ vault_exec() {
   "
 }
 
+date_to_seconds() {
+  local input_date="$1"
+
+  # macOS / BSD date
+  if date -j -f "%b %e %T %Y %Z" "$input_date" "+%s" >/dev/null 2>&1; then
+    date -j -f "%b %e %T %Y %Z" "$input_date" "+%s"
+  # Linux / GNU date
+  else
+    date -d "$input_date" "+%s"
+  fi
+}
+
 CERT_SERIALS=$(vault_exec "vault list -format=json ${PKI_MOUNT}/certs" | jq -r '.[]')
 
 REVOKED_SERIALS=$(
@@ -56,7 +68,7 @@ for serial in $CERT_SERIALS; do
   CN=$(echo "$CERT_PEM" | openssl x509 -noout -subject | sed -n 's/.*CN[[:space:]]*=[[:space:]]*//p' | sed 's#/$##')
   EXPIRY_DATE=$(echo "$CERT_PEM" | openssl x509 -noout -enddate | cut -d= -f2)
 
-  EXPIRY_SECONDS=$(date -d "$EXPIRY_DATE" +%s)
+  EXPIRY_SECONDS=$(date_to_seconds "$EXPIRY_DATE")
   NOW_SECONDS=$(date +%s)
   DIFF_DAYS=$(( (EXPIRY_SECONDS - NOW_SECONDS) / 86400 ))
 
@@ -64,7 +76,7 @@ for serial in $CERT_SERIALS; do
 
   echo "-----------------------------------"
   echo "Serial: $serial"
-  echo "CN: $CN"
+  echo "CN: ${CN:-unknown}"
   echo "Expires: $EXPIRY_DATE"
   echo "Days left: $DIFF_DAYS"
   echo "Status: active"
