@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cert-monitor
+  namespace: pki-system
+spec:
+  schedule: "*/5 * * * *"
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          annotations:
+            vault.hashicorp.com/agent-inject: "true"
+            vault.hashicorp.com/role: "internal-dot-local"
+            vault.hashicorp.com/agent-inject-secret-tls.crt: "pki_int/issue/internal-dot-local"
+            vault.hashicorp.com/agent-inject-template-tls.crt: |
+              {{- with secret "pki_int/issue/internal-dot-local" "common_name=test-app.pki-system.svc" -}}
+              {{ .Data.certificate }}
+              {{- end }}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: monitor
+              image: debian:stable-slim
+              command: ["/bin/sh", "-c"]
+              args:
+                - apt-get update &&
+                  apt-get install -y openssl coreutils &&
+                  sh /scripts/check-cert-expiry.sh;
+              volumeMounts:
+                - name: script-volume
+                  mountPath: /scripts
+          volumes:
+            - name: script-volume
+              configMap:
+                name: cert-monitor-script
