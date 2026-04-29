@@ -4,23 +4,75 @@ metadata:
   name: cert-monitor-script
   namespace: pki-system
 data:
-  check-cert-expiry.sh: |
-    #!/bin/sh
+  monitor-certificates.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
 
-    CERT_PATH="/vault/secrets/tls.crt"
-    THRESHOLD_DAYS=5
+    NAMESPACE="${NAMESPACE:-pki-system}"
+    APP_LABEL="${APP_LABEL:-app=pki-test-dynamic}"
+    CONTAINER_NAME="${CONTAINER_NAME:-nginx}"
+    CERT_PATH="${CERT_PATH:-/vault/secrets/tls.crt}"
+    THRESHOLD_DAYS="${THRESHOLD_DAYS:-5}"
 
-    EXPIRY_DATE=$(openssl x509 -in "$CERT_PATH" -noout -enddate | cut -d= -f2)
-    EXPIRY_SECONDS=$(date -d "$EXPIRY_DATE" +%s)
-    NOW_SECONDS=$(date +%s)
+    echo "======================================"
+    echo "Certificate Expiry Monitoring"
+    echo "======================================"
+    echo "Namespace: $NAMESPACE"
+    echo "App label: $APP_LABEL"
+    echo "Certificate path: $CERT_PATH"
+    echo "Threshold days: $THRESHOLD_DAYS"
+    echo
 
-    DIFF_DAYS=$(( (EXPIRY_SECONDS - NOW_SECONDS) / 86400 ))
+    PODS=$(kubectl get pods -n "$NAMESPACE" -l "$APP_LABEL" -o jsonpath='{.items[*].metadata.name}')
 
-    echo "Certificate expiry date: $EXPIRY_DATE"
-    echo "Certificate days left: $DIFF_DAYS"
-
-    if [ "$DIFF_DAYS" -lt "$THRESHOLD_DAYS" ]; then
-      echo "ALERT: Certificate expires soon"
-    else
-      echo "OK: Certificate is still valid"
+    if [[ -z "$PODS" ]]; then
+      echo "No pods found with label: $APP_LABEL"
+      exit 0
     fi
+
+    for POD in $PODS; do
+      echo "--------------------------------------"
+      echo "Pod: $POD"
+
+      if ! kubectl exec -n "$NAMESPACE" "$POD" -c "$CONTAINER_NAME" -- test -f "$CERT_PATH"; then
+        echo "Status: ERROR"
+        echo "Message: Certificate file not found at $CERT_PATH"
+        echo
+        continue
+      fi
+
+      EXPIRY_DATE=$(kubectl exec -n "$NAMESPACE" "$POD" -c "$CONTAINER_NAME" -- \
+        openssl x509 -in "$CERT_PATH" -noout -enddate | cut -d= -f2)
+
+      SUBJECT=$(kubectl exec -n "$NAMESPACE" "$POD" -c "$CONTAINER_NAME" -- \
+        openssl x509 -in "$CERT_PATH" -noout -subject || true)
+
+      ISSUER=$(kubectl exec -n "$NAMESPACE" "$POD" -c "$CONTAINER_NAME" -- \
+        openssl x509 -in "$CERT_PATH" -noout -issuer || true)
+
+      EXPIRY_SECONDS=$(date -d "$EXPIRY_DATE" +%s)
+      NOW_SECONDS=$(date +%s)
+      DIFF_DAYS=$(( (EXPIRY_SECONDS - NOW_SECONDS) / 86400 ))
+
+      echo "$SUBJECT"
+      echo "$ISSUER"
+      echo "Expires: $EXPIRY_DATE"
+      echo "Days left: $DIFF_DAYS"
+
+      if [[ "$DIFF_DAYS" -lt 0 ]]; then
+        echo "Status: CRITICAL"
+        echo "Alert: Certificate is expired"
+      elif [[ "$DIFF_DAYS" -lt "$THRESHOLD_DAYS" ]]; then
+        echo "Status: WARNING"
+        echo "Alert: Certificate expires soon"
+      else
+        echo "Status: OK"
+        echo "Message: Certificate is still valid"
+      fi
+
+      echo
+    done
+
+    echo "======================================"
+    echo "Certificate monitoring completed"
+    echo "======================================"

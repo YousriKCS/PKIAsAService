@@ -41,9 +41,8 @@ kubectl logs -n "$NAMESPACE" job/"$JOB_NAME" -c monitor || {
 }
 
 echo
-echo "7) Show active certificates..."
-echo "--------------------------------------"
-bash scripts/show-active-certificates.sh
+echo "9) Show jobs AFTER (CronJob bewijs)..."
+kubectl get jobs -n "$NAMESPACE"
 
 echo
 echo "======================================"

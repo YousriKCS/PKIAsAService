@@ -5,29 +5,35 @@ metadata:
   namespace: pki-system
 spec:
   schedule: "*/5 * * * *"
-  suspend: true
+  suspend: false
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
       template:
-        metadata:
-          annotations:
-            vault.hashicorp.com/agent-inject: "true"
-            vault.hashicorp.com/role: "internal-dot-local"
-            vault.hashicorp.com/agent-inject-secret-tls.crt: "pki_int/issue/internal-dot-local"
-            vault.hashicorp.com/agent-inject-template-tls.crt: |
-              {{- with secret "pki_int/issue/internal-dot-local" "common_name=test-app.pki-system.svc" -}}
-              {{ .Data.certificate }}
-              {{- end }}
         spec:
+          serviceAccountName: cert-monitor
           restartPolicy: OnFailure
           containers:
             - name: monitor
               image: debian:stable-slim
-              command: ["/bin/sh", "-c"]
+              command: ["/bin/bash", "-c"]
               args:
-                - apt-get update &&
-                  apt-get install -y openssl coreutils &&
-                  sh /scripts/check-cert-expiry.sh;
+                - |
+                  apt-get update &&
+                  apt-get install -y openssl kubernetes-client ca-certificates &&
+                  bash /scripts/monitor-certificates.sh
+              env:
+                - name: NAMESPACE
+                  value: "pki-system"
+                - name: APP_LABEL
+                  value: "app=pki-test-dynamic"
+                - name: CONTAINER_NAME
+                  value: "nginx"
+                - name: CERT_PATH
+                  value: "/vault/secrets/tls.crt"
+                - name: THRESHOLD_DAYS
+                  value: "5"
               volumeMounts:
                 - name: script-volume
                   mountPath: /scripts
