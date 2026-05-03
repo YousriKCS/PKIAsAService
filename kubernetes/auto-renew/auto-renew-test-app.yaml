@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pki-auto-renew-test
+  namespace: pki-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pki-auto-renew-test
+  template:
+    metadata:
+      labels:
+        app: pki-auto-renew-test
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "internal-dot-local"
+
+        vault.hashicorp.com/agent-inject-secret-tls.crt: "pki_int/issue/internal-dot-local"
+        vault.hashicorp.com/agent-inject-template-tls.crt: |
+          {{- with secret "pki_int/issue/internal-dot-local" "common_name=auto-renew-test.pki-system.svc" "ttl=10m" -}}
+          {{ .Data.certificate }}
+          {{- end -}}
+
+        vault.hashicorp.com/agent-inject-secret-tls.key: "pki_int/issue/internal-dot-local"
+        vault.hashicorp.com/agent-inject-template-tls.key: |
+          {{- with secret "pki_int/issue/internal-dot-local" "common_name=auto-renew-test.pki-system.svc" "ttl=10m" -}}
+          {{ .Data.private_key }}
+          {{- end -}}
+
+        vault.hashicorp.com/agent-inject-secret-ca.crt: "pki/cert/ca"
+        vault.hashicorp.com/agent-inject-template-ca.crt: |
+          {{- with secret "pki/cert/ca" -}}
+          {{ .Data.certificate }}
+          {{- end -}}
+
+    spec:
+      containers:
+        - name: nginx
+          image: nginx
+          ports:
+            - containerPort: 443
