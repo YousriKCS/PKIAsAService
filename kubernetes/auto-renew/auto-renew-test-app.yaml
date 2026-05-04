@@ -18,14 +18,9 @@ spec:
 
         vault.hashicorp.com/agent-inject-secret-tls.crt: "pki_int/issue/internal-dot-local"
         vault.hashicorp.com/agent-inject-template-tls.crt: |
-          {{- with secret "pki_int/issue/internal-dot-local" "common_name=auto-renew-test.pki-system.svc" "ttl=10m" -}}
-          {{ .Data.certificate }}
-          {{- end -}}
-
-        vault.hashicorp.com/agent-inject-secret-tls.key: "pki_int/issue/internal-dot-local"
-        vault.hashicorp.com/agent-inject-template-tls.key: |
-          {{- with secret "pki_int/issue/internal-dot-local" "common_name=auto-renew-test.pki-system.svc" "ttl=10m" -}}
-          {{ .Data.private_key }}
+          {{- with pkiCert "pki_int/issue/internal-dot-local" "common_name=auto-renew-test.pki-system.svc" "ttl=10m" -}}
+          {{ .Cert }}
+          {{ .Key | writeToFile "/vault/secrets/tls.key" "vault" "vault" "0640" }}
           {{- end -}}
 
         vault.hashicorp.com/agent-inject-secret-ca.crt: "pki/cert/ca"

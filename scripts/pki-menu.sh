@@ -39,6 +39,7 @@ while true; do
   echo "10) Show all certificates"
   echo "11) Run PKI tests"
   echo "12) Setup external access"
+  echo "13) Demo in-place certificate renewal"
   echo "0) Exit"
   echo
   read -rp "Choose an option: " choice
@@ -82,6 +83,9 @@ while true; do
       ;;
     12)
       run_script "$SCRIPTS_DIR/setup-external-access.sh"
+      ;;
+    13)
+      run_script "$SCRIPTS_DIR/demo-in-place-renewal.sh"
       ;;
     0)
       echo "Exiting..."
