@@ -84,7 +84,8 @@ while true; do
     12)
       run_script "$SCRIPTS_DIR/setup-external-access.sh"
       ;;
-    13)
+    13) 
+      cd ..
       run_script "$SCRIPTS_DIR/demo-in-place-renewal.sh"
       ;;
     0)

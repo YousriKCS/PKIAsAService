@@ -10,6 +10,12 @@ kubectl apply -f kubernetes/test-pki-dynamic.yaml
 kubectl apply -f kubernetes/pki-test-service.yaml
 kubectl apply -f kubernetes/client-pod.yaml
 
+echo "1.1) Force deployment to 1 replica..."
+kubectl patch deployment pki-test-app-dynamic \
+  -n "$APP_NS" \
+  --type='merge' \
+  -p '{"spec":{"replicas":1}}'
+
 echo "2) Wait for pods..."
 kubectl wait --for=condition=Ready pod/pki-test -n "$APP_NS" --timeout=120s
 kubectl wait --for=condition=Ready pod/pki-test-client -n "$APP_NS" --timeout=120s
@@ -55,6 +61,13 @@ kubectl exec -n "$APP_NS" pki-test-client -- \
 echo "Expected result: HTTP/1.1 200 OK"
 
 echo "9) Pod restart / automatic reinjection test..."
+echo "9) Pod restart / automatic reinjection test..."
+
+kubectl patch deployment pki-test-app-dynamic \
+  -n "$APP_NS" \
+  --type='merge' \
+  -p '{"spec":{"replicas":1}}'
+
 kubectl rollout restart deployment/pki-test-app-dynamic -n "$APP_NS"
 kubectl rollout status deployment/pki-test-app-dynamic -n "$APP_NS" --timeout=120s
 
