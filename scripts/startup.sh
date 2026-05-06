@@ -13,7 +13,7 @@ terraform apply -auto-approve \
 
 echo "=== Step 2: Export kubeconfig ==="
 terraform output -raw kubeconfig > kubeconfig.yaml
-export KUBECONFIG="$(pwd)/kubeconfig.yaml"
+export KUBECONFIG="../terraform/kubeconfig.yaml"
 
 echo "=== Step 3: Wait for cluster to be ready ==="
 kubectl get nodes
