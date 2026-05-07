@@ -4,11 +4,11 @@ set -euo pipefail
 APP_NS="pki-system"
 
 echo "1) Apply Kubernetes manifests..."
-kubectl apply -f kubernetes/test-pki.yaml
-kubectl apply -f kubernetes/nginx-config.yaml
-kubectl apply -f kubernetes/test-pki-dynamic.yaml
-kubectl apply -f kubernetes/pki-test-service.yaml
-kubectl apply -f kubernetes/client-pod.yaml
+kubectl apply -f kubernetes/testing/kv/test-pki.yaml
+kubectl apply -f kubernetes/testing/pki/client/nginx-config.yaml
+kubectl apply -f kubernetes/testing/pki/client/test-pki-dynamic.yaml
+kubectl apply -f kubernetes/testing/pki-test-service.yaml
+kubectl apply -f kubernetes/testing/pki/server/client-pod.yaml
 
 echo "1.1) Force deployment to 1 replica..."
 kubectl patch deployment pki-test-app-dynamic \

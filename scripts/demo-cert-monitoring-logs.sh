@@ -11,9 +11,9 @@ echo "======================================"
 echo
 
 echo "1) Apply monitoring ConfigMap and CronJob..."
-kubectl apply -f kubernetes/cert-monitor-configmap.yaml
-kubectl apply -f kubernetes/cert-monitor-cronjob.yaml
-kubectl apply -f kubernetes/cert-monitor-rbac.yaml
+kubectl apply -f kubernetes/monitor/cert-monitor-configmap.yaml
+kubectl apply -f kubernetes/monitor/cert-monitor-cronjob.yaml
+kubectl apply -f kubernetes/monitor/cert-monitor-rbac.yaml
 
 
 echo
