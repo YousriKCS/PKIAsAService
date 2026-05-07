@@ -12,9 +12,9 @@ VAULT_RELEASE="${VAULT_RELEASE:-vault}"
 VAULT_POD="${VAULT_POD:-vault-0}"
 VAULT_INIT_FILE="${VAULT_INIT_FILE:-../vault/vault-init.json}"
 
-KV_TEST_YAML="${KV_TEST_YAML:-../kubernetes/test-pki.yaml}"
-PKI_TEST_YAML="${PKI_TEST_YAML:-../kubernetes/test-pki-dynamic.yaml}"
-NGINX_CONFIGMAP_YAML="${NGINX_CONFIGMAP_YAML:-../kubernetes/nginx-config.yaml}"
+KV_TEST_YAML="${KV_TEST_YAML:-../kubernetes/testing/kv/test-pki.yaml}"
+PKI_TEST_YAML="${PKI_TEST_YAML:-../kubernetes/testing/pki/client/test-pki-dynamic.yaml}"
+NGINX_CONFIGMAP_YAML="${NGINX_CONFIGMAP_YAML:-../kubernetes/testing/pki/client/nginx-config.yaml}"
 
 SKIP_KV_TEST="${SKIP_KV_TEST:-false}"
 SKIP_PKI_TEST="${SKIP_PKI_TEST:-false}"
