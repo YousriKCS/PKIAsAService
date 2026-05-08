@@ -25,7 +25,7 @@ require_command jq
 ROOT_TOKEN="$(jq -r '.root_token' "$VAULT_INIT_FILE")"
 [[ -n "$ROOT_TOKEN" && "$ROOT_TOKEN" != "null" ]] || fail "root_token not found"
 
-export VAULT_ADDR
+export VAULT_ADDR=http://10.13.13.1:8200
 export VAULT_TOKEN="$ROOT_TOKEN"
 
 echo "==== Checking Vault connection ===="

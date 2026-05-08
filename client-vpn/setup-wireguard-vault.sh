@@ -60,7 +60,7 @@ metadata:
   name: wireguard
   namespace: ${NAMESPACE}
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: wireguard
@@ -69,6 +69,14 @@ spec:
       labels:
         app: wireguard
     spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: wireguard
+              topologyKey: kubernetes.io/hostname
+
       initContainers:
         - name: copy-config
           image: busybox:latest
@@ -84,6 +92,7 @@ spec:
               mountPath: /secret
             - name: config
               mountPath: /config
+
       containers:
         - name: wireguard
           image: lscr.io/linuxserver/wireguard:latest
@@ -102,7 +111,7 @@ spec:
               value: "Europe/Brussels"
           ports:
             - name: wireguard
-              containerPort: ${WG_PORT}
+              containerPort: 51820
               protocol: UDP
           volumeMounts:
             - name: config
@@ -111,11 +120,11 @@ spec:
         - name: vault-proxy
           image: alpine/socat:latest
           args:
-            - TCP-LISTEN:${VAULT_PORT},fork,reuseaddr
-            - TCP:${VAULT_HOST}:${VAULT_PORT}
+            - TCP-LISTEN:8200,fork,reuseaddr
+            - TCP:vault.vault.svc.cluster.local:8200
           ports:
             - name: vault-proxy
-              containerPort: ${VAULT_PORT}
+              containerPort: 8200
               protocol: TCP
 
       volumes:
@@ -136,8 +145,8 @@ spec:
     app: wireguard
   ports:
     - name: wireguard
-      port: ${WG_PORT}
-      targetPort: ${WG_PORT}
+      port: 51820
+      targetPort: 51820
       protocol: UDP
 EOF
 
@@ -171,6 +180,7 @@ cat > "$CLIENT_CONFIG" <<EOF
 [Interface]
 Address = ${WG_CLIENT_IP}/32
 PrivateKey = ${CLIENT_PRIVATE_KEY}
+DNS = 1.1.1.1
 
 [Peer]
 PublicKey = ${SERVER_PUBLIC_KEY}
