@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://gitlab.com/flowfactor/stages/kdg-2026-anass-yousri-internship-flowfactor/pki-as-a-service.git
     targetRevision: feature/argocd-gitops
-    path: kubernetes
+    path: kubernetes/monitor
   destination:
     server: https://kubernetes.default.svc
     namespace: pki-system
