@@ -221,10 +221,18 @@ fi
 helm repo update
 
 write_step "Vault installeren of upgraden"
-helm upgrade --install "$VAULT_RELEASE" hashicorp/vault -n "$VAULT_NAMESPACE" --create-namespace
+helm upgrade --install "$VAULT_RELEASE" hashicorp/vault \
+  -n "$VAULT_NAMESPACE" \
+  --create-namespace \
+  --set "server.ha.enabled=true" \
+  --set "server.ha.replicas=3" \
+  --set "server.ha.raft.enabled=true" \
+  --set "server.ha.raft.setNodeId=true"
 
 write_step "Wachten tot Vault pod draait"
-kubectl wait --for=jsonpath='{.status.phase}'=Running "pod/$VAULT_POD" -n "$VAULT_NAMESPACE" --timeout=300s
+kubectl wait --for=jsonpath='{.status.phase}'=Running pod/vault-0 -n "$VAULT_NAMESPACE" --timeout=300s
+kubectl wait --for=jsonpath='{.status.phase}'=Running pod/vault-1 -n "$VAULT_NAMESPACE" --timeout=300s
+kubectl wait --for=jsonpath='{.status.phase}'=Running pod/vault-2 -n "$VAULT_NAMESPACE" --timeout=300s
 
 write_step "Wachten tot Vault injector draait"
 kubectl rollout status deployment/vault-agent-injector -n "$VAULT_NAMESPACE" --timeout=300s
