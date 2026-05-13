@@ -14,9 +14,18 @@ spec:
         spec:
           serviceAccountName: cert-monitor
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            fsGroup: 1000
           containers:
             - name: monitor
               image: debian:stable-slim
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
               command: ["/bin/bash", "-c"]
               args:
                 - |
