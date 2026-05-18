@@ -22,7 +22,7 @@ if kubectl get deployment argocd-server -n "$NAMESPACE" >/dev/null 2>&1; then
     echo "[OK] Argo CD is al geïnstalleerd."
 else
     echo "[INFO] Argo CD wordt geïnstalleerd..."
-    kubectl apply -n "$NAMESPACE" \
+    kubectl apply --server-side -n "$NAMESPACE" \
       -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 fi
 

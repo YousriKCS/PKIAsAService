@@ -469,12 +469,42 @@ if [[ "$SKIP_PKI_TEST" != "true" ]]; then
   write_step "PKI certificaat inspecteren"
   kubectl exec -n "$APP_NAMESPACE" "$pki_pod_name" -- openssl x509 -in /vault/secrets/tls.crt -text -noout || true
 
-  write_step "TLS verbinding testen"
-  kubectl exec -n "$APP_NAMESPACE" "$pki_pod_name" -- \
-    curl -v --cacert /vault/secrets/ca.crt \
-    --resolve test-app.pki-system.svc:443:127.0.0.1 \
-    https://test-app.pki-system.svc || true
+  #write_step "TLS verbinding testen"
+  #kubectl exec -n "$APP_NAMESPACE" "$pki_pod_name" -- \
+   # curl -v --cacert /vault/secrets/ca.crt \
+    #--resolve test-app.pki-system.svc:443:127.0.0.1 \
+   # https://test-app.pki-system.svc || true
+#fi
+
+
+
+write_step "TLS verbinding testen (CA chain)"
+
+kubectl exec -n "$APP_NAMESPACE" "$pki_pod_name" -c nginx -- sh -c '
+curl -s "http://vault.vault.svc:8200/v1/pki_int/ca/pem" -o /tmp/intermediate-ca.crt
+curl -s "http://vault.vault.svc:8200/v1/pki/ca/pem" -o /tmp/root-ca.crt
+
+cat /tmp/intermediate-ca.crt > /tmp/ca-chain.crt
+echo >> /tmp/ca-chain.crt
+cat /tmp/root-ca.crt >> /tmp/ca-chain.crt
+
+echo "Testing TLS without client certificate..."
+curl -v --cacert /tmp/ca-chain.crt \
+  --resolve test-app.pki-system.svc:443:127.0.0.1 \
+  https://test-app.pki-system.svc || true
+
+echo
+echo "Testing mTLS with client certificate..."
+curl -v --cacert /tmp/ca-chain.crt \
+  --cert /vault/secrets/tls.crt \
+  --key /vault/secrets/tls.key \
+  --resolve test-app.pki-system.svc:443:127.0.0.1 \
+  https://test-app.pki-system.svc
+'
 fi
+
+
+
 
 write_step "Klaar"
 echo "Vault configuratie met root CA, intermediate CA en TLS-validatie op bestaand cluster is succesvol uitgevoerd."
