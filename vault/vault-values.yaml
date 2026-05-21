@@ -1,0 +1,41 @@
+server:
+  volumes:
+    - name: okms-certs
+      secret:
+        secretName: okms-certs
+
+  volumeMounts:
+    - name: okms-certs
+      mountPath: /etc/vault/okms
+      readOnly: true
+
+  ha:
+    enabled: true
+    replicas: 3
+    raft:
+      enabled: true
+      setNodeId: true
+      config: |
+        ui = true
+
+        listener "tcp" {
+          tls_disable = 1
+          address         = "[::]:8200"
+          cluster_address = "[::]:8201"
+        }
+
+        storage "raft" {
+          path = "/vault/data"
+        }
+
+        service_registration "kubernetes" {}
+
+        disable_mlock = true
+
+        seal "kmip" {
+          endpoint  = "eu-west-gra.okms.ovh.net:5696"
+          ca_path   = "/etc/vault/okms/public_ca.pem"
+          cert_path = "/etc/vault/okms/certificate.pem"
+          key_path  = "/etc/vault/okms/privatekey.pem"
+          key_name  = "81b74b9d-6a6e-4e60-a691-72af629e364d"
+        }

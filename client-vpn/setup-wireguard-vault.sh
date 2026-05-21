@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-NAMESPACE="vpn"
-WG_PORT="51820"
-WG_SERVER_IP="10.13.13.1"
-WG_CLIENT_IP="10.13.13.2"
-WG_SUBNET="10.13.13.0/24"
+set -a
+source "$(dirname "$0")/.env"
+set +a
 
-VAULT_HOST="vault.vault.svc.cluster.local"
-VAULT_PORT="8200"
 
 CLIENT_CONFIG="./vpn.conf"
 
@@ -60,7 +56,7 @@ metadata:
   name: wireguard
   namespace: ${NAMESPACE}
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: wireguard

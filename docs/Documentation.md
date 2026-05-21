@@ -321,5 +321,12 @@ vault status
 vault read totp/code/admin
 vault write totp/code/admin code=<CODE_FROM_PHONE>
 
+kubectl get pods -A -o wide | grep -E 'vault|vpn|pki-system'
 
+kubectl exec -n vault vault-0 -- vault status     
+kubectl exec -n vault vault-1 -- vault status
+kubectl exec -n vault vault-2 -- vault status
+
+terraform output -raw kubeconfig > kubeconfig.yaml
+export KUBECONFIG="$(pwd)/kubeconfig.yaml"  
 ```

@@ -4,7 +4,7 @@ metadata:
   name: pki-test-app-dynamic
   namespace: pki-system
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: pki-test-dynamic

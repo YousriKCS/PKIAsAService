@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VAULT_ADDR="http://10.13.13.1:8200"
-VAULT_INIT_FILE="../vault/vault-init.json"
-OTP_NAME="admin"
+set -a
+source "$(dirname "$0")/.env"
+set +a
+
 
 fail() {
   echo "ERROR: $1" >&2

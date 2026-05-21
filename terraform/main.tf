@@ -78,8 +78,8 @@ resource "ovh_cloud_project_kube_nodepool" "pki-pool1" {
   kube_id       = ovh_cloud_project_kube.cluster.id
   name          = "pool1"
   flavor_name   = "b3-8"
-  desired_nodes = 1
-  min_nodes     = 1
-  max_nodes     = 2
+  desired_nodes = 3
+  min_nodes     = 3
+  max_nodes     = 3
 }
 

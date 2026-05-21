@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VAULT_INIT_FILE="${VAULT_INIT_FILE:-../vault/vault-init.json}"
-VAULT_ADDR="${VAULT_ADDR:-http://10.13.13.1:8200}"
-TOTP_MOUNT="${TOTP_MOUNT:-totp}"
-OTP_NAME="${OTP_NAME:-admin}"
-ISSUER="${ISSUER:-PKI-as-a-Service}"
-ACCOUNT_NAME="${ACCOUNT_NAME:-admin@pki.local}"
+set -a
+source "$(dirname "$0")/.env"
+set +a
+
 
 fail() {
   echo "ERROR: $1" >&2
@@ -25,7 +23,7 @@ require_command jq
 ROOT_TOKEN="$(jq -r '.root_token' "$VAULT_INIT_FILE")"
 [[ -n "$ROOT_TOKEN" && "$ROOT_TOKEN" != "null" ]] || fail "root_token not found"
 
-export VAULT_ADDR=http://10.13.13.1:8200
+export VAULT_ADDR=$VAULT_ADDR
 export VAULT_TOKEN="$ROOT_TOKEN"
 
 echo "==== Checking Vault connection ===="
