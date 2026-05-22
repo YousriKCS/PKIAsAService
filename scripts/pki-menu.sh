@@ -38,8 +38,11 @@ while true; do
   echo "9) Show active certificates"
   echo "10) Show all certificates"
   echo "11) Run PKI tests"
-  echo "12) Setup external access"
-  echo "13) Demo in-place certificate renewal"
+  echo "12) Demo in-place certificate renewal"
+  echo "13) Unseal all vault instances (for testing)"
+  echo "14) Run all Network-Policies tests"
+  echo "15) Backup vault"
+  echo "16) Restore vault from backup"
   echo "0) Exit"
   echo
   read -rp "Choose an option: " choice
@@ -81,12 +84,43 @@ while true; do
       cd ..
       run_script "$SCRIPTS_DIR/run-pki-tests.sh"
       ;;
-    12)
-      run_script "$SCRIPTS_DIR/setup-external-access.sh"
-      ;;
-    13) 
+    12) 
       cd ..
       run_script "$SCRIPTS_DIR/demo-in-place-renewal.sh"
+      ;;
+    13)
+      run_script "$SCRIPTS_DIR/unseal-vault.sh"
+      ;;
+    14)
+      cd ../kubernetes/network-policies
+      kubectl apply -f .
+      ;;
+    15)
+      run_script "$SCRIPTS_DIR/Backup-vault.sh"
+      ;;
+    16)
+      echo "Available backups:"
+
+      mapfile -t BACKUPS < <(find ../vault/backups -name "*.snap" | sort)
+
+      for i in "${!BACKUPS[@]}"; do
+        echo "$((i+1))) ${BACKUPS[$i]}"
+      done
+
+      echo
+      echo "Choose backup number:"
+      read -r BACKUP_CHOICE
+
+      BACKUP_PATH="${BACKUPS[$((BACKUP_CHOICE-1))]}"
+
+      if [[ -z "$BACKUP_PATH" ]]; then
+        echo "Invalid selection."
+      else
+        echo
+        echo "Running: $SCRIPTS_DIR/restore-vault.sh $BACKUP_PATH"
+        echo "--------------------------------------"
+        "$SCRIPTS_DIR/restore-vault.sh" "$BACKUP_PATH"
+      fi
       ;;
     0)
       echo "Exiting..."
@@ -99,4 +133,5 @@ while true; do
 
   echo
   read -rp "Press Enter to return to menu..."
+
 done

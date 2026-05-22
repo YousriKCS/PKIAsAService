@@ -4,7 +4,7 @@ metadata:
   name: cert-monitor
   namespace: pki-system
 spec:
-  schedule: "*/10 * * * *"
+  schedule: "*/5 * * * *"
   suspend: false
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -49,4 +49,5 @@ spec:
           volumes:
             - name: script-volume
               configMap:
+>>>>>>> Stashed changes
                 name: cert-monitor-script
