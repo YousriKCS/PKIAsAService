@@ -43,6 +43,8 @@ while true; do
   echo "14) Run all Network-Policies tests"
   echo "15) Backup vault"
   echo "16) Restore vault from backup"
+  echo "17) Performancy test Vault"
+
   echo "0) Exit"
   echo
   read -rp "Choose an option: " choice
@@ -121,6 +123,9 @@ while true; do
         echo "--------------------------------------"
         "$SCRIPTS_DIR/restore-vault.sh" "$BACKUP_PATH"
       fi
+      ;;
+         17)
+      run_script "$SCRIPTS_DIR/benchmark-vault-pki.sh"
       ;;
     0)
       echo "Exiting..."
