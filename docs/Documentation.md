@@ -329,4 +329,9 @@ kubectl exec -n vault vault-2 -- vault status
 
 terraform output -raw kubeconfig > kubeconfig.yaml
 export KUBECONFIG="$(pwd)/kubeconfig.yaml"  
+
+kubectl exec -it -n pki-system pki-test-app-dynamic-55ddcdd57c-n4wgg -- sh
+openssl x509 -in tls.crt -noout -enddate
+kubectl exec -n pki-system pki-test-app-dynamic-55ddcdd57c-n4wgg -- \
+openssl x509 -in /vault/secrets/tls.crt -noout -serial -dates
 ```
